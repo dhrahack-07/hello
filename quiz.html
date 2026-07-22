@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive HTML Master Quiz</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --correct: #22c55e;
+      --incorrect: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+    }
+
+    .difficulty-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .easy { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .medium { background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid #eab308; }
+    .hard { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+
+    .question-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .question-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .options {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .option-btn {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #1e293b;
+    }
+
+    .option-btn.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.2) !important;
+      border-color: var(--correct) !important;
+      color: #86efac;
+    }
+
+    .option-btn.incorrect {
+      background: rgba(239, 68, 68, 0.2) !important;
+      border-color: var(--incorrect) !important;
+      color: #fca5a5;
+    }
+
+    code {
+      background: #090d16;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      color: #38bdf8;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9em;
+    }
+
+    .actions {
+      text-align: center;
+      margin: 2rem 0;
+    }
+
+    .submit-btn, .reset-btn {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      padding: 0.85rem 2rem;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .submit-btn:hover, .reset-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    #results {
+      display: none;
+      background: var(--card-bg);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .score-number {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0.5rem 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>HTML Interactive Quiz</h1>
+      <p class="subtitle">Test your knowledge across 30 questions from basic tags to web structure!</p>
+    </header>
+
+    <div id="results">
+      <h2>Quiz Complete!</h2>
+      <div class="score-number" id="score-text">0 / 30</div>
+      <p id="score-feedback" style="margin-bottom: 1.5rem; color: var(--text-muted);"></p>
+      <button class="reset-btn" onclick="resetQuiz()">Try Again</button>
+    </div>
+
+    <form id="quiz-form">
+      <div id="questions-container"></div>
+      <div class="actions">
+        <button type="button" class="submit-btn" id="submit-btn" onclick="gradeQuiz()">Submit Quiz</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const questions = [
+      // EASY (1-10)
+      { id: 1, level: 'easy', q: "What does HTML stand for?", options: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyper Tool Multi Language", "Home Text Markup Language"], ans: 0 },
+      { id: 2, level: 'easy', q: "Which tag creates the largest heading?", options: ["<head>", "<h1>", "<heading>", "<h6>"], ans: 1 },
+      { id: 3, level: 'easy', q: "Which tag is used to insert a paragraph?", options: ["<para>", "<text>", "<p>", "<paragraph>"], ans: 2 },
+      { id: 4, level: 'easy', q: "Which tag inserts a line break?", options: ["<break>", "<br>", "<lb>", "<newline>"], ans: 1 },
+      { id: 5, level: 'easy', q: "Which tag is used to display an image?", options: ["<picture>", "<photo>", "<img>", "<image>"], ans: 2 },
+      { id: 6, level: 'easy', q: "Which attribute specifies the image file?", options: ["href", "src", "link", "file"], ans: 1 },
+      { id: 7, level: 'easy', q: "Which tag creates a hyperlink?", options: ["<link>", "<a>", "<href>", "<url>"], ans: 1 },
+      { id: 8, level: 'easy', q: "Which attribute specifies where a link goes?", options: ["src", "href", "target", "link"], ans: 1 },
+      { id: 9, level: 'easy', q: "Which tag creates a horizontal line?", options: ["<line>", "<hr>", "<br>", "<border>"], ans: 1 },
+      { id: 10, level: 'easy', q: "Which tag makes text bold with semantic importance?", options: ["<b>", "<strong>", "<bold>", "<important>"], ans: 1 },
+
+      // MEDIUM (11-20)
+      { id: 11, level: 'medium', q: "What is the primary purpose of the 'alt' attribute in an image?", options: ["To define the height and width of the image", "To provide alternative text for screen readers and broken images", "To link the image to an external website", "To animate the image on mouse hover"], ans: 1 },
+      { id: 12, level: 'medium', q: "Which tag creates an unordered list?", options: ["<ol>", "<ul>", "<li>", "<list>"], ans: 1 },
+      { id: 13, level: 'medium', q: "Which tag is used for each individual item inside a list?", options: ["<item>", "<list>", "<li>", "<dl>"], ans: 2 },
+      { id: 14, level: 'medium', q: "What does <dl> stand for in HTML?", options: ["Data List", "Description List", "Display Line", "Document Link"], ans: 1 },
+      { id: 15, level: 'medium', q: "Which tags are used inside a <dl> element?", options: ["<dt> and <dd>", "<li> and <ul>", "<tr> and <td>", "<th> and <td>"], ans: 0 },
+      { id: 16, level: 'medium', q: "Which tag is used to create a table?", options: ["<grid>", "<table>", "<tab>", "<tbox>"], ans: 1 },
+      { id: 17, level: 'medium', q: "Which tag creates a table row?", options: ["<row>", "<td>", "<tr>", "<trow>"], ans: 2 },
+      { id: 18, level: 'medium', q: "Which tag creates a text input field?", options: ["<text>", "<input>", "<field>", "<entry>"], ans: 1 },
+      { id: 19, level: 'medium', q: "Which tag creates a clickable button?", options: ["<click>", "<submit>", "<button>", "<btn>"], ans: 2 },
+      { id: 20, level: 'medium', q: "Which HTML element contains JavaScript code?", options: ["<script>", "<js>", "<javascript>", "<code>"], ans: 0 },
+
+      // HARD (21-30)
+      { id: 21, level: 'hard', q: "What is the correct HTML document skeleton structure?", options: ["<html><head></head><body></body></html>", "<body><html></html></body>", "<head><body></body></head>", "<html><body><head></head></body></html>"], ans: 0 },
+      { id: 22, level: 'hard', q: "Which tag and attribute pair is used to include an external JavaScript file?", options: ["<script src=\"app.js\">", "<link href=\"app.js\">", "<js file=\"app.js\">", "<include src=\"app.js\">"], ans: 0 },
+      { id: 23, level: 'hard', q: "Which attribute opens a link in a new browser tab?", options: ["target=\"_blank\"", "target=\"_new\"", "open=\"newtab\"", "rel=\"external\""], ans: 0 },
+      { id: 24, level: 'hard', q: "What does the 'controls' attribute do when added to an <audio> tag?", options: ["Plays the audio automatically on page load", "Displays default playback controls like play, pause, and volume", "Loops the audio continuously", "Mutes the audio by default"], ans: 1 },
+      { id: 25, level: 'hard', q: "Which tag is used to create a dropdown selection menu?", options: ["<dropdown>", "<select>", "<menu>", "<list>"], ans: 1 },
+      { id: 26, level: 'hard', q: "Which tag is used inside a dropdown (<select>) to define options?", options: ["<item>", "<val>", "<option>", "<choice>"], ans: 2 },
+      { id: 27, level: 'hard', q: "Which tag groups related form elements together with a visual border?", options: ["<group>", "<fieldset>", "<section>", "<formgroup>"], ans: 1 },
+      { id: 28, level: 'hard', q: "What is the main functional difference between <b> and <strong>?", options: ["<strong> is visual only, <b> adds accessibility weight", "<b> makes text bold visually; <strong> represents semantic importance/urgency", "There is no difference; they are exact aliases", "<b> is deprecated and cannot be used in modern HTML"], ans: 1 },
+      { id: 29, level: 'hard', q: "Which tag is used to connect an external CSS stylesheet?", options: ["<style>", "<css>", "<link>", "<script>"], ans: 2 },
+      { id: 30, level: 'hard', q: "Which code snippet correctly renders a heading 'Welcome', paragraph 'Learn HTML', and a 'Click Me' button?", options: [
+        "<h1>Welcome</h1> <p>Learn HTML</p> <button>Click Me</button>",
+        "<heading>Welcome</heading> <text>Learn HTML</text> <click>Click Me</click>",
+        "<title>Welcome</title> <p>Learn HTML</p> <btn>Click Me</btn>",
+        "<h1>Welcome</h1> <para>Learn HTML</para> <input type=\"button\" value=\"Click Me\">"
+      ], ans: 0 }
+    ];
+
+    const userAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = '';
+
+      questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.id = `q-card-${q.id}`;
+
+        const badgeClass = q.level;
+        const badgeLabel = q.level.toUpperCase();
+
+        const title = document.createElement('div');
+        title.className = 'question-title';
+        title.innerHTML = `<span class="difficulty-badge ${badgeClass}">${badgeLabel}</span> ${q.id}. ${escapeHTML(q.q)}`;
+
+        const optionsDiv = document.createElement('div');
+        optionsDiv.className = 'options';
+
+        q.options.forEach((opt, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.id = `q-${q.id}-opt-${optIdx}`;
+          btn.innerHTML = `<span style="opacity:0.6; font-weight:bold;">${String.fromCharCode(65 + optIdx)})</span> ${escapeHTML(opt)}`;
+          btn.onclick = () => selectOption(q.id, optIdx);
+          optionsDiv.appendChild(btn);
+        });
+
+        card.appendChild(title);
+        card.appendChild(optionsDiv);
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function selectOption(qId, optionIdx) {
+      userAnswers[qId] = optionIdx;
+      
+      // Update UI selection state
+      const q = questions.find(item => item.id === qId);
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`q-${qId}-opt-${idx}`);
+        if (idx === optionIdx) {
+          btn.classList.add('selected');
+        } else {
+          btn.classList.remove('selected');
+        }
+      });
+    }
+
+    function gradeQuiz() {
+      let score = 0;
+
+      questions.forEach(q => {
+        const selected = userAnswers[q.id];
+        const correct = q.ans;
+
+        q.options.forEach((_, idx) => {
+          const btn = document.getElementById(`q-${q.id}-opt-${idx}`);
+          btn.disabled = true;
+
+          if (idx === correct) {
+            btn.classList.add('correct');
+          }
+          if (selected === idx && selected !== correct) {
+            btn.classList.add('incorrect');
+          }
+        });
+
+        if (selected === correct) {
+          score++;
+        }
+      });
+
+      const resultsDiv = document.getElementById('results');
+      const scoreText = document.getElementById('score-text');
+      const scoreFeedback = document.getElementById('score-feedback');
+      const submitBtn = document.getElementById('submit-btn');
+
+      scoreText.textContent = `${score} / ${questions.length}`;
+      
+      const percentage = (score / questions.length) * 100;
+      if (percentage === 100) {
+        scoreFeedback.textContent = "🏆 Perfect score! You're an HTML master!";
+      } else if (percentage >= 80) {
+        scoreFeedback.textContent = "🌟 Great job! You know your HTML well.";
+      } else if (percentage >= 50) {
+        scoreFeedback.textContent = "👍 Good effort! Review the highlighted answers to sharpen your skills.";
+      } else {
+        scoreFeedback.textContent = "📚 Keep practicing! Practice makes perfect.";
+      }
+
+      resultsDiv.style.display = 'block';
+      submitBtn.style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetQuiz() {
+      for (let key in userAnswers) delete userAnswers[key];
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('submit-btn').style.display = 'inline-block';
+      renderQuiz();
+    }
+
+    // Initial render
+    renderQuiz();
+  </script>
+</body>
+</html>
